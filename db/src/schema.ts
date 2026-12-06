@@ -339,6 +339,20 @@ export const externalSyncLogs = pgTable("external_sync_logs", {
   syncedAt: timestamptz().notNull().defaultNow(),
 });
 
+// ───────── Session (B-06) ─────────
+
+// 1 แถว = login 1 ครั้ง (1 เครื่อง / 1 browser)
+// cookie เก็บ token ตัวจริง ส่วน DB เก็บแค่ SHA-256 ของ token: DB รั่วก็เอาไปปลอมเป็นผู้ใช้ไม่ได้
+export const sessions = pgTable("sessions", {
+  id: id(),
+  userId: uuid()
+    .notNull()
+    .references(() => users.id),
+  tokenHash: varchar({ length: 64 }).notNull().unique("sessions_token_hash_unique"),
+  expiresAt: timestamptz().notNull(),
+  createdAt: createdAt(),
+});
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Course = typeof courses.$inferSelect;
