@@ -75,6 +75,5 @@
 
 ## ยังไม่ได้ทำ
 
-- ระบบ login (เช่น CMU OAuth) แล้วผูกกับ `requireRole`
-- schema จริงของโปรเจค (ตอนนี้มีแค่ตาราง `users`) อ้างอิง schema ของ CollabReflect เดิมได้จาก repo `DataBase` ใน org FullStackCMU
+- ระบบ login (CMU OAuth) + session แล้วผูกกับ `requireAdmin`
 - deploy ขึ้น server จริง และ CI/CD

@@ -1,7 +1,17 @@
+import type { AccountType, UserDto } from "@collab/shared";
 import { useUsers } from "@/hooks/useUsers";
 import { getErrorMessage } from "@/lib/api";
 
-const roleLabel = { student: "นักศึกษา", instructor: "อาจารย์", admin: "แอดมิน" } as const;
+const accountTypeLabel: Record<AccountType, string> = {
+  StdAcc: "นักศึกษา",
+  MISEmpAcc: "บุคลากร",
+};
+
+function fullName(u: UserDto) {
+  const th = [u.firstnameTh, u.lastnameTh].filter(Boolean).join(" ");
+  const en = [u.firstnameEn, u.lastnameEn].filter(Boolean).join(" ");
+  return th || en || "-";
+}
 
 export default function AdminHomePage() {
   const users = useUsers();
@@ -25,15 +35,21 @@ export default function AdminHomePage() {
               <tr>
                 <th className="px-4 py-2 font-medium">ชื่อ</th>
                 <th className="px-4 py-2 font-medium">CMU account</th>
-                <th className="px-4 py-2 font-medium">Role</th>
+                <th className="px-4 py-2 font-medium">รหัสนักศึกษา</th>
+                <th className="px-4 py-2 font-medium">ประเภทบัญชี</th>
+                <th className="px-4 py-2 font-medium">แอดมิน</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {users.data.map((u) => (
                 <tr key={u.id}>
-                  <td className="px-4 py-2">{u.name}</td>
+                  <td className="px-4 py-2">{fullName(u)}</td>
                   <td className="px-4 py-2">{u.cmuAccount}</td>
-                  <td className="px-4 py-2">{roleLabel[u.role]}</td>
+                  <td className="px-4 py-2">{u.studentId ?? "-"}</td>
+                  <td className="px-4 py-2">
+                    {u.accountType ? accountTypeLabel[u.accountType] : "-"}
+                  </td>
+                  <td className="px-4 py-2">{u.isAdmin ? "ใช่" : ""}</td>
                 </tr>
               ))}
             </tbody>

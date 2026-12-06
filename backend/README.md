@@ -10,7 +10,7 @@ src/
   app.ts                middleware และ mount router ทั้งหมด
   env.ts                อ่าน/ตรวจค่าใน .env
   routes/               หนึ่ง resource = หนึ่งไฟล์
-  middlewares/          error handler, requireRole
+  middlewares/          error handler, requireAdmin
   lib/http.ts           ok() และ HttpError
 tests/                  test ด้วย vitest + supertest
 ```
@@ -23,7 +23,8 @@ tests/                  test ด้วย vitest + supertest
 - ตรวจ input ด้วย zod (`schema.parse(req.body)`) ผิดจะได้ 400 เอง
 - error ที่ต้องการ status: `throw new HttpError(404, "ไม่พบ...")` ข้อความภาษาไทย หน้าบ้านแสดงได้เลย
 - ส่งออกตาม type ใน `@collab/shared` ไม่ส่ง row ของ DB ตรงๆ
-- route ที่ต้องเป็นแอดมิน: `requireRole("admin")` (ใช้ได้จริงเมื่อทำระบบ login แล้ว)
+- route ที่ต้องเป็นแอดมินทั้งระบบ: `requireAdmin` (ใช้ได้จริงเมื่อทำระบบ login แล้ว)
+- บทบาทในวิชา (อาจารย์ / นักศึกษา) อยู่ที่ตาราง `enrollments` ไม่ใช่ที่ `users`
 - ห้าม log ข้อความ error ของ DB (มีค่าที่ผู้ใช้ส่งมาปนอยู่)
 - test อยู่ใน `tests/` ดูแบบที่ [tests/app.test.ts](tests/app.test.ts) รันด้วย `pnpm --filter @collab/backend test`
 

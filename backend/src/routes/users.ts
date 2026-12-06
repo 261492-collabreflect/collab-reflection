@@ -14,8 +14,15 @@ export function toUserDto(u: User): UserDto {
   return {
     id: u.id,
     cmuAccount: u.cmuAccount,
-    name: u.name,
-    role: u.role,
+    studentId: u.studentId,
+    firstnameTh: u.firstnameTh,
+    lastnameTh: u.lastnameTh,
+    firstnameEn: u.firstnameEn,
+    lastnameEn: u.lastnameEn,
+    accountType: u.accountType,
+    isAdmin: u.isAdmin,
+    firstLoginAt: u.firstLoginAt?.toISOString() ?? null,
+    lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
     createdAt: u.createdAt.toISOString(),
   };
 }
@@ -23,7 +30,7 @@ export function toUserDto(u: User): UserDto {
 export function usersRouter(db: Db) {
   const router = Router();
 
-  // TODO: เมื่อมีระบบ login ให้ใส่ requireRole("admin") ที่ route นี้
+  // TODO: เมื่อมีระบบ login ให้ใส่ requireAdmin ที่ route นี้
   // GET /api/users
   router.get("/", async (_req, res) => {
     const rows = await db.select().from(users).orderBy(asc(users.createdAt));
