@@ -78,7 +78,7 @@ paths:
   /auth/dev-login:
     post:
       tags: [auth]
-      summary: login แบบไม่ผ่าน OAuth สำหรับพัฒนาบนเครื่อง (B-09)
+      summary: login แบบไม่ผ่าน OAuth สำหรับพัฒนาบนเครื่อง (B-09, ยังไม่ได้ทำ)
       description: |
         เปิดเฉพาะเมื่อ `.env` มี `DEV_LOGIN=true` ถ้าปิดจะตอบ 404 เหมือนไม่มี route นี้
         ใช้ cmuAccount ของผู้ใช้ที่มีอยู่แล้วใน DB (เช่น จาก `pnpm db:seed`)

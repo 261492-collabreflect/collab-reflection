@@ -31,15 +31,11 @@ tests/                  test ด้วย vitest + supertest
 - ห้าม log ข้อความ error ของ DB (มีค่าที่ผู้ใช้ส่งมาปนอยู่)
 - test อยู่ใน `tests/` ดูแบบที่ [tests/app.test.ts](tests/app.test.ts) รันด้วย `pnpm --filter @collab/backend test`
 
-## Login ตอน dev
+## Login
 
-ยังไม่มี CMU OAuth (B-05) ใช้ dev-login แทน: ต้องมี `DEV_LOGIN=true` ใน `.env` และรัน `pnpm db:seed` แล้ว
-
-- เปิด http://localhost:5173 กด F12 → Console แล้ววาง (เปลี่ยนอีเมลเป็นคนที่อยากเป็น)
-  `fetch("/api/auth/dev-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cmuAccount: "admin@cmu.ac.th" }) })`
-- ผู้ใช้ใน seed: `admin@cmu.ac.th` (แอดมิน), `teacher@cmu.ac.th`, `student1@cmu.ac.th`, `student2@cmu.ac.th`
-- ดูว่าเป็นใครอยู่: http://localhost:5173/api/auth/me / ออก: `fetch("/api/auth/logout", { method: "POST" })`
-- session อยู่ในตาราง `sessions` (เก็บแค่ hash ของ token) หมดอายุตาม `SESSION_TTL_HOURS`
+- `req.user` มาจาก cookie `cr_session` ที่ชี้ไปตาราง `sessions` (เก็บแค่ hash ของ token) หมดอายุตาม `SESSION_TTL_HOURS`
+- สร้าง session ด้วย `startSession(res, options, userId)` ใน `src/routes/auth.ts`
+- ยังไม่มีทาง login: CMU OAuth (B-05) และ dev login (B-09) ยังไม่ได้ทำ
 
 ## API (OpenAPI)
 

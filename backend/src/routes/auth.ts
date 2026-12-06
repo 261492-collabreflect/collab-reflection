@@ -1,8 +1,8 @@
-// login / logout / ผู้ใช้ปัจจุบัน (B-06) และ dev-login (B-09)
-// TODO (B-05): GET /login และ /callback ของ CMU OAuth ใช้ startSession() ด้านล่างตอน login สำเร็จ
+// login / logout / ผู้ใช้ปัจจุบัน (B-06)
+// TODO (B-05): GET /login และ /callback ของ CMU OAuth เรียก startSession() ตอน login สำเร็จ
+// TODO (B-09): POST /dev-login (เปิดด้วย env flag เท่านั้น) ก็ใช้ startSession() เหมือนกัน
 import { Router, type Response } from "express";
-import { z } from "zod";
-import { HttpError, ok } from "../lib/http.ts";
+import { ok } from "../lib/http.ts";
 import {
   hashSessionToken,
   newSessionToken,
@@ -20,28 +20,23 @@ export type AuthOptions = {
   sessionTtlMs: number;
   /** cookie แบบ Secure (HTTPS เท่านั้น) */
   secureCookie: boolean;
-  /** เปิด POST /dev-login */
-  devLogin: boolean;
 };
 
-const devLoginBody = z.object({
-  cmuAccount: z
-    .string("กรุณาระบุ cmuAccount")
-    .trim()
-    .toLowerCase()
-    .pipe(z.email("cmuAccount ต้องเป็นอีเมล")),
-});
+/** สร้าง session ใหม่ของ userId แล้วตั้ง cookie cr_session ใน response */
+export async function startSession(res: Response, options: AuthOptions, userId: string) {
+  const token = newSessionToken();
+  const expiresAt = new Date(Date.now() + options.sessionTtlMs);
+  await options.store.createSession(userId, hashSessionToken(token), expiresAt);
+  res.cookie(
+    SESSION_COOKIE,
+    token,
+    sessionCookieOptions(options.secureCookie, options.sessionTtlMs),
+  );
+}
 
-export function authRouter({ store, sessionTtlMs, secureCookie, devLogin }: AuthOptions) {
+export function authRouter(options: AuthOptions) {
+  const { store, secureCookie } = options;
   const router = Router();
-
-  /** สร้าง session ใหม่แล้วตั้ง cookie (ใช้ทั้ง dev-login และ OAuth callback) */
-  async function startSession(res: Response, userId: string) {
-    const token = newSessionToken();
-    const expiresAt = new Date(Date.now() + sessionTtlMs);
-    await store.createSession(userId, hashSessionToken(token), expiresAt);
-    res.cookie(SESSION_COOKIE, token, sessionCookieOptions(secureCookie, sessionTtlMs));
-  }
 
   // GET /api/auth/me
   router.get("/me", requireAuth, (req, res) => {
@@ -55,17 +50,6 @@ export function authRouter({ store, sessionTtlMs, secureCookie, devLogin }: Auth
     res.clearCookie(SESSION_COOKIE, sessionCookieOptions(secureCookie));
     ok(res, null, "ออกจากระบบแล้ว");
   });
-
-  // POST /api/auth/dev-login: มีเฉพาะเมื่อ DEV_LOGIN=true (ไม่เปิด = 404 เหมือนไม่มี route)
-  if (devLogin) {
-    router.post("/dev-login", async (req, res) => {
-      const { cmuAccount } = devLoginBody.parse(req.body);
-      const user = await store.findUserByCmuAccount(cmuAccount);
-      if (!user) throw new HttpError(404, "ไม่พบผู้ใช้นี้ในระบบ ลองรัน pnpm db:seed");
-      await startSession(res, user.id);
-      ok(res, toUserDto(user), "เข้าสู่ระบบแล้ว (dev)");
-    });
-  }
 
   return router;
 }

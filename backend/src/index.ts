@@ -13,10 +13,8 @@ const app = createApp({
   auth: {
     sessionTtlMs: env.SESSION_TTL_HOURS * 60 * 60 * 1000,
     secureCookie: env.NODE_ENV === "production",
-    devLogin: env.DEV_LOGIN,
   },
 });
-if (env.DEV_LOGIN) console.log("DEV_LOGIN เปิดอยู่: POST /api/auth/dev-login ใช้ได้");
 
 const server = app.listen(env.PORT, () => {
   console.log(`backend: http://localhost:${env.PORT}/api/health`);
