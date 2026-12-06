@@ -1,0 +1,8 @@
+# ใครต้อง review ไฟล์ส่วนไหน (GitHub ขอ review คนเหล่านี้อัตโนมัติเมื่อ PR แตะไฟล์ในโฟลเดอร์นั้น)
+# วิธีใช้: ลบ # หน้าบรรทัด แล้วใส่ GitHub username ของเพื่อน (ขึ้นต้นด้วย @)
+# แล้วเปิด "Require review from Code Owners" ใน branch protection ของ main
+#
+# /frontend/   @frontend-คนที่1 @frontend-คนที่2
+# /backend/    @backend-คนที่1 @backend-คนที่2
+# /db/         @backend-คนที่1 @backend-คนที่2
+# /shared/     @frontend-คนที่1 @frontend-คนที่2 @backend-คนที่1 @backend-คนที่2

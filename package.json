@@ -1,0 +1,42 @@
+{
+  "name": "collab-reflection",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @collab/frontend --filter @collab/backend run dev",
+    "dev:frontend": "pnpm --filter @collab/frontend run dev",
+    "dev:backend": "pnpm --filter @collab/backend run dev",
+    "build": "pnpm -r --if-present run build",
+    "check": "pnpm run format:check && pnpm run lint && pnpm -r --if-present run typecheck && pnpm -r --if-present run test",
+    "lint": "oxlint --react-plugin --import-plugin -D correctness -D react/rules-of-hooks -W react/only-export-components",
+    "format": "prettier --write . \"!pnpm-lock.yaml\" \"!db/migrations\"",
+    "format:check": "prettier --check . \"!pnpm-lock.yaml\" \"!db/migrations\"",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose stop postgres",
+    "db:generate": "pnpm --filter @collab/db run generate",
+    "db:migrate": "pnpm --filter @collab/db run migrate",
+    "db:seed": "pnpm --filter @collab/db run seed",
+    "db:studio": "pnpm --filter @collab/db run studio",
+    "stack:up": "docker compose --profile stack up -d --build",
+    "stack:down": "docker compose --profile stack stop",
+    "stack:logs": "docker compose --profile stack logs -f backend frontend"
+  },
+  "devDependencies": {
+    "oxlint": "^1.71.0",
+    "prettier": "^3.6.2",
+    "typescript": "~6.0.3"
+  },
+  "prettier": {
+    "printWidth": 100
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^11.9.0",
+      "onFail": "download"
+    }
+  }
+}

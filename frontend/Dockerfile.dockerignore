@@ -1,0 +1,11 @@
+# ใช้คู่กับ Dockerfile ไฟล์ข้างๆ (build context = root ของ repo)
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/coverage
+.git
+.env
+.env.*
+!.env.example
+.claude
+.vscode

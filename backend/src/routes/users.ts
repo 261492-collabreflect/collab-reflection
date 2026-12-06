@@ -1,0 +1,42 @@
+// ตัวอย่าง resource 1 ตัว: ใช้เป็นแบบตอนเพิ่ม route ใหม่
+// - ตรวจ input ด้วย zod (ผิด = 400 อัตโนมัติจาก error handler)
+// - ส่งออกเป็น DTO จาก @collab/shared ไม่ส่ง row ของ DB ตรงๆ
+// - error ที่มี status ใช้ HttpError, ข้อความเป็นภาษาไทย (frontend แสดงได้เลย)
+import { asc, eq, users, type Db, type User } from "@collab/db";
+import type { UserDto } from "@collab/shared";
+import { Router } from "express";
+import { z } from "zod";
+import { HttpError, ok } from "../lib/http.ts";
+
+const idParams = z.object({ id: z.uuid("รหัสผู้ใช้ไม่ถูกต้อง") });
+
+export function toUserDto(u: User): UserDto {
+  return {
+    id: u.id,
+    cmuAccount: u.cmuAccount,
+    name: u.name,
+    role: u.role,
+    createdAt: u.createdAt.toISOString(),
+  };
+}
+
+export function usersRouter(db: Db) {
+  const router = Router();
+
+  // TODO: เมื่อมีระบบ login ให้ใส่ requireRole("admin") ที่ route นี้
+  // GET /api/users
+  router.get("/", async (_req, res) => {
+    const rows = await db.select().from(users).orderBy(asc(users.createdAt));
+    ok(res, rows.map(toUserDto));
+  });
+
+  // GET /api/users/:id
+  router.get("/:id", async (req, res) => {
+    const { id } = idParams.parse(req.params);
+    const [row] = await db.select().from(users).where(eq(users.id, id));
+    if (!row) throw new HttpError(404, "ไม่พบผู้ใช้");
+    ok(res, toUserDto(row));
+  });
+
+  return router;
+}

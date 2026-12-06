@@ -1,0 +1,7 @@
+# ทุกไฟล์ text เก็บใน git เป็น LF (Windows/Mac/Linux ใช้ร่วมกันได้ ไม่เกิด diff ทั้งไฟล์)
+* text=auto eol=lf
+# shell script ถูก mount เข้า container Linux ต้องเป็น LF เสมอ
+*.sh text eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary

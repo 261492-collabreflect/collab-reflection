@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+logs/
+
+# env จริงห้าม commit (ใช้ .env.example เป็นต้นแบบ)
+.env
+.env.*
+!.env.example
+
+.DS_Store
+Thumbs.db
+.idea/
+
+# backup ของฐานข้อมูล (อาจมีข้อมูลนักศึกษาจริง ห้าม commit)
+*.dump
+*.backup
+*.sql.gz
