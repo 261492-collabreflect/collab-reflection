@@ -14,7 +14,7 @@ type AppDeps = {
   db: Db;
   corsOrigins: string[];
   isDev?: boolean;
-  /** ค่าของระบบ login ไม่ใส่ = ใช้ DB จริง, session 7 วัน, cookie ไม่ Secure, ปิด dev-login */
+  /** ค่าของระบบ login ไม่ใส่ = ใช้ DB จริง, session 7 วัน, cookie ไม่ Secure */
   auth?: Partial<AuthOptions>;
 };
 
@@ -24,7 +24,6 @@ export function createApp({ db, corsOrigins, isDev = false, auth = {} }: AppDeps
     store: auth.store ?? createDbAuthStore(db),
     sessionTtlMs: auth.sessionTtlMs ?? 7 * 24 * 60 * 60 * 1000,
     secureCookie: auth.secureCookie ?? false,
-    devLogin: auth.devLogin ?? false,
   };
 
   const app = express();
