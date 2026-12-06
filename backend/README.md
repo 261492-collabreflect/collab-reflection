@@ -28,4 +28,11 @@ tests/                  test ด้วย vitest + supertest
 - ห้าม log ข้อความ error ของ DB (มีค่าที่ผู้ใช้ส่งมาปนอยู่)
 - test อยู่ใน `tests/` ดูแบบที่ [tests/app.test.ts](tests/app.test.ts) รันด้วย `pnpm --filter @collab/backend test`
 
+## API (OpenAPI)
+
+- สัญญาของ API ทั้งหมดอยู่ที่ [openapi.yaml](openapi.yaml) ตกลงกับหน้าบ้านที่ไฟล์นี้ก่อนเขียน route
+- เพิ่ม / เปลี่ยน endpoint: แก้ `openapi.yaml` และ type ใน `shared/src/` ใน PR เดียวกับโค้ด
+- เปิดดูแบบหน้าเว็บ: ติดตั้ง extension "OpenAPI (Swagger) Editor" ใน VS Code แล้วกดไอคอน preview
+  หรือคัดลอกทั้งไฟล์ไปวางใน https://editor.swagger.io
+
 แก้ตารางใน DB ดู [db/README.md](../db/README.md)

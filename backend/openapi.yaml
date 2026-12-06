@@ -1,0 +1,429 @@
+openapi: 3.1.0
+info:
+  title: Collab Reflection API
+  version: 0.1.0
+  description: |
+    สัญญาของ API ระยะที่ 1 (B-04) ทยอยเพิ่มทีละรอบ
+    - รอบ 1 (ไฟล์นี้): auth, consent, วิชาของฉัน
+    - รอบ 2: กลุ่ม, รอบประเมิน, คำถาม
+    - รอบ 3: ส่งคำตอบ, ดูผล, งานของอาจารย์ (นำเข้านักศึกษา, เผยแพร่ผล)
+    - รอบ 4: AI flag / สรุป, หน้าแอดมิน
+
+    รูปแบบกลาง
+    - สำเร็จ: `{ msg, data }` (type `ApiResponse` ใน `@collab/shared`)
+    - ผิดพลาด: `{ message, type }` (type `ApiError`) message เป็นภาษาไทย แสดงผู้ใช้ได้เลย
+    - login แล้วจะมี cookie `cr_session` (HttpOnly) หน้าบ้านไม่ต้องจัดการเอง แค่เรียกด้วย `withCredentials`
+servers:
+  - url: /api
+
+tags:
+  - name: system
+  - name: auth
+    description: login ผ่าน CMU OAuth แล้วเก็บ session ใน DB (B-05, B-06)
+  - name: consent
+    description: ต้องยอมรับนโยบายข้อมูลก่อนใช้งาน
+  - name: courses
+  - name: admin
+    description: เฉพาะ users.isAdmin
+
+security:
+  - session: []
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      summary: เช็กว่า backend และ DB ทำงาน
+      security: []
+      responses:
+        "200":
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - properties:
+                      data: { $ref: "#/components/schemas/Health" }
+
+  /auth/login:
+    get:
+      tags: [auth]
+      summary: เริ่ม login (redirect ไปหน้า CMU OAuth)
+      description: หน้าบ้านใช้เป็นลิงก์ธรรมดา (`<a href="/api/auth/login">`) ไม่ต้องเรียกด้วย axios
+      security: []
+      responses:
+        "302":
+          description: redirect ไปหน้า login ของ CMU
+
+  /auth/callback:
+    get:
+      tags: [auth]
+      summary: CMU OAuth ส่งกลับมาที่นี่ (หน้าบ้านไม่ได้เรียกเอง)
+      description: |
+        สำเร็จ: สร้าง/อัปเดต user ด้วย cmuAccount, สร้าง session, ตั้ง cookie แล้ว redirect ไป `/`
+        ไม่สำเร็จ: redirect ไป `/login?error=<ข้อความ>`
+      security: []
+      parameters:
+        - { name: code, in: query, required: true, schema: { type: string } }
+        - { name: state, in: query, required: true, schema: { type: string } }
+      responses:
+        "302":
+          description: redirect กลับหน้าเว็บ
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              example: cr_session=...; HttpOnly; Secure; SameSite=Lax; Path=/
+
+  /auth/dev-login:
+    post:
+      tags: [auth]
+      summary: login แบบไม่ผ่าน OAuth สำหรับพัฒนาบนเครื่อง (B-09)
+      description: |
+        เปิดเฉพาะเมื่อ `.env` มี `DEV_LOGIN=true` ถ้าปิดจะตอบ 404 เหมือนไม่มี route นี้
+        ใช้ cmuAccount ของผู้ใช้ที่มีอยู่แล้วใน DB (เช่น จาก `pnpm db:seed`)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cmuAccount]
+              properties:
+                cmuAccount: { type: string, example: student1@cmu.ac.th }
+      responses:
+        "200":
+          description: login แล้ว (ตั้ง cookie ให้)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - properties:
+                      data: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: logout (ลบ session และ cookie)
+      responses:
+        "200":
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - properties:
+                      data: { type: "null" }
+
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: ผู้ใช้ที่ login อยู่
+      description: หน้าบ้านเรียกตอนเปิดเว็บ ได้ 401 = ยังไม่ login ให้ไปหน้า login
+      responses:
+        "200":
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - properties:
+                      data: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /consents/me:
+    get:
+      tags: [consent]
+      summary: สถานะการยอมรับนโยบายเวอร์ชันปัจจุบัน
+      description: accepted = false ให้แสดงหน้านโยบายก่อนเข้าใช้งาน
+      responses:
+        "200":
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - properties:
+                      data: { $ref: "#/components/schemas/ConsentStatus" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /consents:
+    post:
+      tags: [consent]
+      summary: ยอมรับนโยบาย
+      description: ต้องส่ง policyVersion ที่หน้าเว็บแสดงอยู่ ถ้าไม่ตรงกับเวอร์ชันปัจจุบันจะได้ 409 (นโยบายเปลี่ยนระหว่างเปิดหน้าค้าง)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [policyVersion]
+              properties:
+                policyVersion: { type: string, example: "2026-1" }
+      responses:
+        "200":
+          description: ยอมรับแล้ว (ยอมรับซ้ำได้ ไม่ error)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - properties:
+                      data: { $ref: "#/components/schemas/ConsentStatus" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /courses:
+    get:
+      tags: [courses]
+      summary: วิชาที่ฉันอยู่ (ทั้งในฐานะอาจารย์และนักศึกษา)
+      description: เรียงจากปีการศึกษาและภาคล่าสุด
+      responses:
+        "200":
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - properties:
+                      data:
+                        type: array
+                        items: { $ref: "#/components/schemas/CourseSummary" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [courses]
+      summary: สร้างวิชา (บุคลากรเท่านั้น, ผู้สร้างเป็นอาจารย์ของวิชาอัตโนมัติ)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CourseInput" }
+      responses:
+        "201":
+          description: สร้างแล้ว
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - properties:
+                      data: { $ref: "#/components/schemas/CourseSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /courses/{courseId}:
+    get:
+      tags: [courses]
+      summary: รายละเอียดวิชา (ต้องอยู่ในวิชา)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+      responses:
+        "200":
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - properties:
+                      data: { $ref: "#/components/schemas/CourseSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /users:
+    get:
+      tags: [admin]
+      summary: ผู้ใช้ทั้งหมด (แอดมิน)
+      responses:
+        "200":
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - properties:
+                      data:
+                        type: array
+                        items: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /users/{userId}:
+    get:
+      tags: [admin]
+      summary: ผู้ใช้ 1 คน (แอดมิน)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: สำเร็จ
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - properties:
+                      data: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: cr_session
+
+  parameters:
+    CourseId:
+      name: courseId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    BadRequest:
+      description: ข้อมูลที่ส่งมาไม่ถูกต้อง
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { message: "รหัสวิชาต้องเป็นตัวเลข 6 หลัก", type: "ZodError" }
+    Unauthorized:
+      description: ยังไม่ได้ login หรือ session หมดอายุ
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { message: "กรุณาเข้าสู่ระบบ", type: "HttpError" }
+    Forbidden:
+      description: login แล้วแต่ไม่มีสิทธิ์
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { message: "ไม่มีสิทธิ์เข้าถึง", type: "HttpError" }
+    NotFound:
+      description: ไม่พบข้อมูล
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { message: "ไม่พบวิชา", type: "HttpError" }
+    Conflict:
+      description: ขัดกับข้อมูลที่มีอยู่ (ซ้ำ / เวอร์ชันไม่ตรง)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { message: "มีวิชานี้อยู่แล้ว", type: "HttpError" }
+
+  schemas:
+    Envelope:
+      type: object
+      required: [msg, data]
+      properties:
+        msg: { type: string, example: ok }
+        data: {}
+
+    Error:
+      type: object
+      required: [message, type]
+      properties:
+        message: { type: string, description: ข้อความภาษาไทย แสดงผู้ใช้ได้เลย }
+        type: { type: string, description: ชนิดของ error เช่น HttpError, ZodError }
+
+    Health:
+      type: object
+      required: [status, db, time]
+      properties:
+        status: { type: string, enum: [ok] }
+        db: { type: string, enum: [up, down] }
+        time: { type: string, format: date-time }
+
+    User:
+      description: UserDto ใน @collab/shared
+      type: object
+      required:
+        - id
+        - cmuAccount
+        - studentId
+        - firstnameTh
+        - lastnameTh
+        - firstnameEn
+        - lastnameEn
+        - accountType
+        - isAdmin
+        - firstLoginAt
+        - lastLoginAt
+        - createdAt
+      properties:
+        id: { type: string, format: uuid }
+        cmuAccount: { type: string, example: student1@cmu.ac.th }
+        studentId: { type: [string, "null"], description: null = อาจารย์ / บุคลากร }
+        firstnameTh: { type: [string, "null"] }
+        lastnameTh: { type: [string, "null"] }
+        firstnameEn: { type: [string, "null"] }
+        lastnameEn: { type: [string, "null"] }
+        accountType:
+          type: [string, "null"]
+          enum: [StdAcc, MISEmpAcc, null]
+          description: StdAcc = นักศึกษา, MISEmpAcc = บุคลากร
+        isAdmin: { type: boolean }
+        firstLoginAt: { type: [string, "null"], format: date-time }
+        lastLoginAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    ConsentStatus:
+      description: ConsentStatusDto ใน @collab/shared
+      type: object
+      required: [policyVersion, accepted, acceptedAt]
+      properties:
+        policyVersion: { type: string, description: เวอร์ชันนโยบายปัจจุบัน, example: "2026-1" }
+        accepted: { type: boolean }
+        acceptedAt: { type: [string, "null"], format: date-time }
+
+    CourseInput:
+      type: object
+      required: [courseCode, title, semester, academicYear]
+      properties:
+        courseCode: { type: string, pattern: "^\\d{6}$", example: "261497" }
+        title: { type: string, minLength: 1 }
+        section: { type: [string, "null"], pattern: "^\\d{3}$", example: "001" }
+        semester: { type: integer, enum: [1, 2, 3], description: 3 = ฤดูร้อน }
+        academicYear:
+          { type: integer, minimum: 2500, maximum: 2700, description: พ.ศ., example: 2569 }
+
+    CourseSummary:
+      description: CourseSummaryDto ใน @collab/shared
+      type: object
+      required:
+        [id, courseCode, title, section, semester, academicYear, myRole, studentCount, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        courseCode: { type: string, example: "261497" }
+        title: { type: string }
+        section: { type: [string, "null"] }
+        semester: { type: integer, enum: [1, 2, 3] }
+        academicYear: { type: integer, example: 2569 }
+        myRole:
+          type: string
+          enum: [instructor, student]
+          description: บทบาทของฉันในวิชานี้
+        studentCount: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
