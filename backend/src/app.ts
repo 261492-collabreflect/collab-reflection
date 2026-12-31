@@ -57,6 +57,6 @@ export function createApp({ db, corsOrigins, isDev = false, auth = {} }: AppDeps
 
   app.use("/api", api);
   app.use(notFound);
-  app.use(errorHandler(isDev));
+  app.use(errorHandler());
   return app;
 }

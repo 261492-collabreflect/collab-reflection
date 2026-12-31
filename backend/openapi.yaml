@@ -275,7 +275,18 @@ paths:
       parameters:
         - $ref: "#/components/parameters/CourseId"
       responses:
-        "200": { description: รายชื่อสมาชิกพร้อมบทบาทและข้อมูลบัญชี }
+        "200":
+          description: รายชื่อสมาชิกพร้อมบทบาทและข้อมูลบัญชี
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: "#/components/schemas/CourseRosterEntry" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
@@ -294,7 +305,16 @@ paths:
                 userId: { type: string, format: uuid }
                 role: { type: string, enum: [instructor, student] }
       responses:
-        "201": { description: เพิ่มสมาชิกแล้ว }
+        "201":
+          description: เพิ่มสมาชิกแล้ว
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/Enrollment" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -337,7 +357,16 @@ paths:
                     lastnameTh,
                   }
       responses:
-        "200": { description: preview และข้อผิดพลาดรายแถว }
+        "200":
+          description: preview และข้อผิดพลาดรายแถว
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/StudentCsvPreview" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -357,7 +386,16 @@ paths:
               properties:
                 csv: { type: string }
       responses:
-        "200": { description: จำนวนที่นำเข้าสำเร็จและข้อผิดพลาดรายแถว }
+        "200":
+          description: จำนวนที่นำเข้าสำเร็จและข้อผิดพลาดรายแถว
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/StudentCsvImportResult" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -368,7 +406,18 @@ paths:
       parameters:
         - $ref: "#/components/parameters/CourseId"
       responses:
-        "200": { description: รายชื่อกลุ่มพร้อม maxMembers }
+        "200":
+          description: รายชื่อกลุ่มพร้อม maxMembers
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: "#/components/schemas/Group" }
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       tags: [courses]
@@ -387,7 +436,16 @@ paths:
                 maxMembers: { type: [integer, "null"], minimum: 1 }
                 contractText: { type: [string, "null"] }
       responses:
-        "201": { description: สร้างกลุ่มแล้ว }
+        "201":
+          description: สร้างกลุ่มแล้ว
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/Group" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
   /courses/{courseId}/groups/{groupId}:
@@ -416,7 +474,16 @@ paths:
                   },
               }
       responses:
-        "200": { description: แก้ไขกลุ่มแล้ว }
+        "200":
+          description: แก้ไขกลุ่มแล้ว
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/Group" }
         "409": { $ref: "#/components/responses/Conflict" }
     delete:
       tags: [courses]
@@ -441,7 +508,18 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       responses:
-        "200": { description: รายชื่อสมาชิกที่ยังไม่ออกจากกลุ่ม }
+        "200":
+          description: รายชื่อสมาชิกที่ยังไม่ออกจากกลุ่ม
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: "#/components/schemas/GroupMember" }
     post:
       tags: [courses]
       summary: เพิ่มหรือย้ายสมาชิกเข้ากลุ่ม (เก็บ leftAt ของกลุ่มเดิม)
@@ -494,7 +572,16 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       responses:
-        "200": { description: ข้อมูลฟอร์มและคำตอบที่บันทึกไว้ }
+        "200":
+          description: ข้อมูลฟอร์มและคำตอบที่บันทึกไว้
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/SubmissionDraft" }
         "403": { $ref: "#/components/responses/Forbidden" }
     put:
       tags: [courses]
@@ -530,7 +617,16 @@ paths:
                       },
                   }
       responses:
-        "200": { description: บันทึกร่างแล้ว }
+        "200":
+          description: บันทึกร่างแล้ว
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/SaveSubmissionDraft" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -717,3 +813,168 @@ components:
           description: บทบาทของฉันในวิชานี้
         studentCount: { type: integer, minimum: 0 }
         createdAt: { type: string, format: date-time }
+
+    Enrollment:
+      description: EnrollmentDto ใน @collab/shared
+      type: object
+      required: [id, courseId, userId, role, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        courseId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        role: { type: string, enum: [instructor, student] }
+        createdAt: { type: string, format: date-time }
+
+    CourseRosterEntry:
+      description: CourseRosterEntryDto ใน @collab/shared
+      type: object
+      required: [id, userId, role, studentId, cmuAccount, firstnameTh, lastnameTh]
+      properties:
+        id: { type: string, format: uuid, description: enrollment ID }
+        userId: { type: string, format: uuid }
+        role: { type: string, enum: [instructor, student] }
+        studentId: { type: [string, "null"] }
+        cmuAccount: { type: string, format: email }
+        firstnameTh: { type: [string, "null"] }
+        lastnameTh: { type: [string, "null"] }
+
+    Group:
+      description: GroupDto ใน @collab/shared
+      type: object
+      required: [id, courseId, name, maxMembers, contractText, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        courseId: { type: string, format: uuid }
+        name: { type: string }
+        maxMembers: { type: [integer, "null"] }
+        contractText: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+
+    GroupPeer:
+      type: object
+      required: [userId, studentId, firstnameTh, lastnameTh]
+      properties:
+        userId: { type: string, format: uuid }
+        studentId: { type: [string, "null"] }
+        firstnameTh: { type: [string, "null"] }
+        lastnameTh: { type: [string, "null"] }
+
+    GroupMember:
+      description: GroupMemberDto ใน @collab/shared
+      allOf:
+        - $ref: "#/components/schemas/GroupPeer"
+        - type: object
+          required: [joinedAt]
+          properties:
+            joinedAt: { type: string, format: date-time }
+
+    StudentCsvPreview:
+      description: StudentCsvPreviewDto ใน @collab/shared
+      type: object
+      required: [columns, rows]
+      properties:
+        columns: { type: array, items: { type: string } }
+        rows:
+          type: array
+          items: { $ref: "#/components/schemas/StudentCsvRow" }
+
+    StudentCsvRow:
+      type: object
+      required: [rowNumber]
+      properties:
+        rowNumber: { type: integer }
+        student:
+          type: object
+          required: [studentId, cmuAccount, firstnameTh, lastnameTh, firstnameEn, lastnameEn]
+          properties:
+            studentId: { type: string }
+            cmuAccount: { type: string, format: email }
+            firstnameTh: { type: string }
+            lastnameTh: { type: string }
+            firstnameEn: { type: string }
+            lastnameEn: { type: string }
+        error: { type: string }
+
+    StudentCsvImportResult:
+      description: StudentCsvImportResultDto ใน @collab/shared
+      type: object
+      required: [importedCount, errors]
+      properties:
+        importedCount: { type: integer, minimum: 0 }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [rowNumber, error]
+            properties:
+              rowNumber: { type: integer }
+              error: { type: string }
+
+    SubmissionDraft:
+      description: SubmissionDraftDto ใน @collab/shared
+      type: object
+      required: [roundId, submissionId, status, scale, questions, groupMembers, answers]
+      properties:
+        roundId: { type: string, format: uuid }
+        submissionId: { type: [string, "null"], format: uuid }
+        status: { type: string, enum: [draft, submitted] }
+        scale:
+          type: object
+          required: [min, max]
+          properties:
+            min: { type: integer }
+            max: { type: integer }
+        questions:
+          type: array
+          items: { $ref: "#/components/schemas/SubmissionQuestion" }
+        groupMembers:
+          type: array
+          items: { $ref: "#/components/schemas/GroupPeer" }
+        answers:
+          type: array
+          items: { $ref: "#/components/schemas/SubmissionAnswer" }
+
+    SubmissionQuestion:
+      type: object
+      required: [id, courseId, orderNo, type, prompt, description, isActive, rubric]
+      properties:
+        id: { type: string, format: uuid }
+        courseId: { type: [string, "null"], format: uuid }
+        orderNo: { type: integer }
+        type: { type: string, enum: [rating, text] }
+        prompt: { type: string }
+        description: { type: [string, "null"] }
+        isActive: { type: boolean }
+        rubric:
+          type: array
+          items: { $ref: "#/components/schemas/RubricLevel" }
+
+    RubricLevel:
+      type: object
+      required: [id, questionId, scoreValue, title, description]
+      properties:
+        id: { type: string, format: uuid }
+        questionId: { type: string, format: uuid }
+        scoreValue: { type: integer }
+        title: { type: string }
+        description: { type: [string, "null"] }
+
+    SubmissionAnswer:
+      type: object
+      required: [id, submissionId, questionId, evaluateeId, score, comment]
+      properties:
+        id: { type: string, format: uuid }
+        submissionId: { type: string, format: uuid }
+        questionId: { type: string, format: uuid }
+        evaluateeId: { type: [string, "null"], format: uuid }
+        score: { type: [integer, "null"] }
+        comment: { type: [string, "null"] }
+
+    SaveSubmissionDraft:
+      description: SaveSubmissionDraftDto ใน @collab/shared
+      type: object
+      required: [submissionId, status, answerCount]
+      properties:
+        submissionId: { type: string, format: uuid }
+        status: { type: string, enum: [draft] }
+        answerCount: { type: integer, minimum: 0 }

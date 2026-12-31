@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ImportedStudentDto, StudentCsvPreviewDto, StudentCsvRowDto } from "@collab/shared";
 
 const columns = [
   "studentId",
@@ -19,8 +20,8 @@ const studentSchema = z.object({
   lastnameEn: z.string().trim().optional().default(""),
 });
 
-export type ImportedStudent = z.infer<typeof studentSchema>;
-export type CsvStudentRow = { rowNumber: number; student?: ImportedStudent; error?: string };
+export type ImportedStudent = ImportedStudentDto;
+export type CsvStudentRow = StudentCsvRowDto;
 
 function parseRecords(content: string): string[][] {
   const input = content.replace(/^\uFEFF/, "");
@@ -61,7 +62,7 @@ function parseRecords(content: string): string[][] {
   return rows;
 }
 
-export function parseStudentCsv(content: string): { columns: string[]; rows: CsvStudentRow[] } {
+export function parseStudentCsv(content: string): StudentCsvPreviewDto {
   const records = parseRecords(content);
   const headers = records[0]?.map((header) => header.trim()) ?? [];
   const missing = requiredColumns.filter((column) => !headers.includes(column));

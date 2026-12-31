@@ -1,8 +1,10 @@
 // test ที่ไม่ต้องใช้ DB จริง: ส่ง db ปลอมเข้า createApp
 import type { Db, User } from "@collab/db";
+import express from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
+import { errorHandler } from "../src/middlewares/error-handler.ts";
 
 const fakeDb = {} as Db;
 const admin: User = {
@@ -58,5 +60,17 @@ describe("api", () => {
     expect(invalid.headers["x-request-id"]).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );
+  });
+
+  it("keeps 500 responses in the documented error shape", async () => {
+    const errorApp = express();
+    errorApp.get("/error", () => {
+      throw new Error("internal details");
+    });
+    errorApp.use(errorHandler());
+
+    const res = await request(errorApp).get("/error");
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ message: "เกิดข้อผิดพลาดในระบบ", type: "Error" });
   });
 });

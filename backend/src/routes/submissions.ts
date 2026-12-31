@@ -13,6 +13,12 @@ import {
   users,
   type Db,
 } from "@collab/db";
+import type {
+  SaveSubmissionDraftDto,
+  SubmissionAnswerDto,
+  SubmissionDraftDto,
+  SubmissionQuestionDto,
+} from "@collab/shared";
 import { Router } from "express";
 import { z } from "zod";
 import { HttpError, ok } from "../lib/http.ts";
@@ -122,18 +128,42 @@ export function submissionsRouter(db: Db) {
       const answerRows = context.submission
         ? await db.select().from(ratings).where(eq(ratings.submissionId, context.submission.id))
         : [];
-      ok(res, {
+      const questionsDto: SubmissionQuestionDto[] = questionRows.map((question) => ({
+        id: question.id,
+        courseId: question.courseId,
+        orderNo: question.orderNo,
+        type: question.type,
+        prompt: question.prompt,
+        description: question.description,
+        isActive: question.isActive,
+        rubric: rubricRows
+          .filter((rubric) => rubric.questionId === question.id)
+          .map((rubric) => ({
+            id: rubric.id,
+            questionId: rubric.questionId,
+            scoreValue: rubric.scoreValue,
+            title: rubric.title,
+            description: rubric.description,
+          })),
+      }));
+      const answersDto: SubmissionAnswerDto[] = answerRows.map((answer) => ({
+        id: answer.id,
+        submissionId: answer.submissionId,
+        questionId: answer.questionId,
+        evaluateeId: answer.evaluateeId,
+        score: answer.score,
+        comment: answer.comment,
+      }));
+      const form: SubmissionDraftDto = {
         roundId,
         submissionId: context.submission?.id ?? null,
         status: context.submission?.status ?? "draft",
         scale: { min: context.round.scaleMin, max: context.round.scaleMax },
-        questions: questionRows.map((question) => ({
-          ...question,
-          rubric: rubricRows.filter((rubric) => rubric.questionId === question.id),
-        })),
+        questions: questionsDto,
         groupMembers: context.members,
-        answers: answerRows,
-      });
+        answers: answersDto,
+      };
+      ok(res, form);
     },
   );
 
@@ -202,11 +232,12 @@ export function submissionsRouter(db: Db) {
           );
         }
       });
-      ok(
-        res,
-        { submissionId: submission.id, status: "draft", answerCount: answers.length },
-        "บันทึกร่างแล้ว",
-      );
+      const result: SaveSubmissionDraftDto = {
+        submissionId: submission.id,
+        status: "draft",
+        answerCount: answers.length,
+      };
+      ok(res, result, "บันทึกร่างแล้ว");
     },
   );
 

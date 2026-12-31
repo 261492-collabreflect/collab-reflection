@@ -25,7 +25,7 @@ export const notFound: RequestHandler = (req, _res, next) => {
   next(new HttpError(404, `ไม่พบ ${req.method} ${req.path}`));
 };
 
-export function errorHandler(isDev: boolean): ErrorRequestHandler {
+export function errorHandler(): ErrorRequestHandler {
   return (err, req, res, _next) => {
     let status = 500;
     let message = "เกิดข้อผิดพลาดในระบบ";
@@ -53,8 +53,7 @@ export function errorHandler(isDev: boolean): ErrorRequestHandler {
       console.error(err);
     }
 
-    const body: ApiError & { stack?: string } = { message, type: err?.name ?? "Error" };
-    if (isDev && status === 500 && err instanceof Error) body.stack = err.stack;
+    const body: ApiError = { message, type: err?.name ?? "Error" };
     res.status(status).json(body);
   };
 }

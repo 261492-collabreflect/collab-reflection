@@ -12,6 +12,7 @@ import {
   users,
   type Db,
 } from "@collab/db";
+import type { GroupDto, GroupMemberDto } from "@collab/shared";
 import { Router } from "express";
 import { z } from "zod";
 import { HttpError, ok } from "../lib/http.ts";
@@ -25,6 +26,10 @@ const groupInput = z.object({
 });
 const groupIdParams = z.object({ courseId: z.uuid(), groupId: z.uuid() });
 const memberParams = z.object({ courseId: z.uuid(), groupId: z.uuid(), userId: z.uuid() });
+
+function toGroupDto(group: typeof groups.$inferSelect): GroupDto {
+  return { ...group, createdAt: group.createdAt.toISOString() };
+}
 
 export function groupsRouter(db: Db) {
   const router = Router();
@@ -60,7 +65,7 @@ export function groupsRouter(db: Db) {
               )
           : [];
       }
-      ok(res, rows);
+      ok(res, rows.map(toGroupDto));
     },
   );
 
@@ -76,7 +81,7 @@ export function groupsRouter(db: Db) {
           courseId: req.params.courseId as string,
         })
         .returning();
-      ok(res, created, "สร้างกลุ่มแล้ว", 201);
+      ok(res, toGroupDto(created!), "สร้างกลุ่มแล้ว", 201);
     },
   );
 
@@ -115,7 +120,7 @@ export function groupsRouter(db: Db) {
         const [row] = await tx.update(groups).set(input).where(eq(groups.id, groupId)).returning();
         return row!;
       });
-      ok(res, updated);
+      ok(res, toGroupDto(updated));
     },
   );
 
@@ -180,7 +185,11 @@ export function groupsRouter(db: Db) {
         .from(groupMembers)
         .innerJoin(users, eq(users.id, groupMembers.userId))
         .where(and(eq(groupMembers.groupId, groupId), isNull(groupMembers.leftAt)));
-      ok(res, members);
+      const memberDtos: GroupMemberDto[] = members.map((member) => ({
+        ...member,
+        joinedAt: member.joinedAt.toISOString(),
+      }));
+      ok(res, memberDtos);
     },
   );
 

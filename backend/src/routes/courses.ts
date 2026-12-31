@@ -12,6 +12,12 @@ import {
   users,
   type Db,
 } from "@collab/db";
+import type {
+  CourseRosterEntryDto,
+  CourseSummaryDto,
+  EnrollmentDto,
+  StudentCsvImportResultDto,
+} from "@collab/shared";
 import { Router } from "express";
 import { z } from "zod";
 import { parseStudentCsv } from "../lib/csv.ts";
@@ -34,7 +40,7 @@ function courseDto(
   course: typeof courses.$inferSelect,
   myRole: "instructor" | "student",
   studentCount: number,
-) {
+): CourseSummaryDto {
   return {
     id: course.id,
     courseCode: course.courseCode,
@@ -183,7 +189,16 @@ export function coursesRouter(db: Db) {
       .innerJoin(users, eq(users.id, enrollments.userId))
       .where(eq(enrollments.courseId, req.params.courseId as string))
       .orderBy(asc(enrollments.role), asc(users.studentId));
-    ok(res, rows);
+    const roster: CourseRosterEntryDto[] = rows.map((row) => ({
+      id: row.id,
+      userId: row.userId,
+      role: row.role,
+      studentId: row.studentId,
+      cmuAccount: row.cmuAccount,
+      firstnameTh: row.firstnameTh,
+      lastnameTh: row.lastnameTh,
+    }));
+    ok(res, roster);
   });
 
   router.post(
@@ -196,7 +211,14 @@ export function coursesRouter(db: Db) {
       const [user] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId));
       if (!user) throw new HttpError(404, "ไม่พบผู้ใช้");
       const [created] = await db.insert(enrollments).values({ courseId, userId, role }).returning();
-      ok(res, created, "เพิ่มสมาชิกในวิชาแล้ว", 201);
+      const enrollment: EnrollmentDto = {
+        id: created!.id,
+        courseId: created!.courseId,
+        userId: created!.userId,
+        role: created!.role,
+        createdAt: created!.createdAt.toISOString(),
+      };
+      ok(res, enrollment, "เพิ่มสมาชิกในวิชาแล้ว", 201);
     },
   );
 
@@ -323,7 +345,11 @@ export function coursesRouter(db: Db) {
           }
         }
       });
-      ok(res, { importedCount, errors: report.filter((row) => row.error) });
+      const result: StudentCsvImportResultDto = {
+        importedCount,
+        errors: report.filter((row): row is { rowNumber: number; error: string } => !!row.error),
+      };
+      ok(res, result);
     },
   );
 
