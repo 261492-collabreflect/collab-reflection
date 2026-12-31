@@ -7,6 +7,7 @@ import type { UserDto } from "@collab/shared";
 import { Router } from "express";
 import { z } from "zod";
 import { HttpError, ok } from "../lib/http.ts";
+import { requireAdmin } from "../middlewares/auth.ts";
 
 const idParams = z.object({ id: z.uuid("รหัสผู้ใช้ไม่ถูกต้อง") });
 
@@ -30,15 +31,14 @@ export function toUserDto(u: User): UserDto {
 export function usersRouter(db: Db) {
   const router = Router();
 
-  // TODO: เมื่อมีระบบ login ให้ใส่ requireAdmin ที่ route นี้
   // GET /api/users
-  router.get("/", async (_req, res) => {
+  router.get("/", requireAdmin, async (_req, res) => {
     const rows = await db.select().from(users).orderBy(asc(users.createdAt));
     ok(res, rows.map(toUserDto));
   });
 
   // GET /api/users/:id
-  router.get("/:id", async (req, res) => {
+  router.get("/:id", requireAdmin, async (req, res) => {
     const { id } = idParams.parse(req.params);
     const [row] = await db.select().from(users).where(eq(users.id, id));
     if (!row) throw new HttpError(404, "ไม่พบผู้ใช้");

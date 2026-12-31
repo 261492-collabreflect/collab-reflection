@@ -37,6 +37,12 @@ export function errorHandler(isDev: boolean): ErrorRequestHandler {
       status = 400;
       const issue = err.issues[0];
       message = issue ? `${issue.path.join(".") || "ข้อมูล"}: ${issue.message}` : "ข้อมูลไม่ถูกต้อง";
+    } else if (err?.type === "entity.parse.failed") {
+      status = 400;
+      message = "รูปแบบ JSON ไม่ถูกต้อง";
+    } else if (err?.type === "entity.too.large") {
+      status = 413;
+      message = "ข้อมูลที่ส่งมามีขนาดใหญ่เกินไป";
     } else if (pgCode(err) || err?.name === "DrizzleQueryError") {
       const code = pgCode(err);
       status = 400;

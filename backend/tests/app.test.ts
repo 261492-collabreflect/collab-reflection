@@ -1,11 +1,41 @@
 // test ที่ไม่ต้องใช้ DB จริง: ส่ง db ปลอมเข้า createApp
-import type { Db } from "@collab/db";
+import type { Db, User } from "@collab/db";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 
 const fakeDb = {} as Db;
-const app = createApp({ db: fakeDb, corsOrigins: ["http://localhost:5173"] });
+const admin: User = {
+  id: crypto.randomUUID(),
+  cmuAccount: "admin@cmu.ac.th",
+  studentId: null,
+  firstnameTh: null,
+  lastnameTh: null,
+  firstnameEn: null,
+  lastnameEn: null,
+  accountType: "MISEmpAcc",
+  isAdmin: true,
+  externalId: null,
+  firstLoginAt: null,
+  lastLoginAt: null,
+  createdAt: new Date(),
+};
+const app = createApp({
+  db: fakeDb,
+  corsOrigins: ["http://localhost:5173"],
+  auth: {
+    store: {
+      async findUserByCmuAccount() {
+        return admin;
+      },
+      async createSession() {},
+      async findSessionUser() {
+        return admin;
+      },
+      async deleteSession() {},
+    },
+  },
+});
 
 describe("api", () => {
   it("route ที่ไม่มีอยู่ ตอบ 404 รูปแบบ { message, type }", async () => {
@@ -15,8 +45,18 @@ describe("api", () => {
   });
 
   it("id ผิดรูปแบบ ตอบ 400 จาก zod โดยไม่แตะ DB", async () => {
-    const res = await request(app).get("/api/users/not-a-uuid");
+    const res = await request(app).get("/api/users/not-a-uuid").set("Cookie", "cr_session=test");
     expect(res.status).toBe(400);
     expect(res.body.message).toContain("รหัสผู้ใช้ไม่ถูกต้อง");
+  });
+
+  it("echoes a valid request id and replaces malformed request ids", async () => {
+    const valid = await request(app).get("/api/does-not-exist").set("x-request-id", "trace_123");
+    expect(valid.headers["x-request-id"]).toBe("trace_123");
+
+    const invalid = await request(app).get("/api/does-not-exist").set("x-request-id", "bad id");
+    expect(invalid.headers["x-request-id"]).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
   });
 });

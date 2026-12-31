@@ -5,9 +5,13 @@ import helmet from "helmet";
 import morgan from "morgan";
 import { loadSession } from "./middlewares/auth.ts";
 import { errorHandler, notFound } from "./middlewares/error-handler.ts";
+import { requestContext } from "./middlewares/request-context.ts";
 import { authRouter, type AuthOptions } from "./routes/auth.ts";
+import { coursesRouter } from "./routes/courses.ts";
 import { healthRouter } from "./routes/health.ts";
 import { usersRouter } from "./routes/users.ts";
+import { groupsRouter } from "./routes/groups.ts";
+import { submissionsRouter } from "./routes/submissions.ts";
 import { createDbAuthStore } from "./services/auth-store.ts";
 
 type AppDeps = {
@@ -28,10 +32,17 @@ export function createApp({ db, corsOrigins, isDev = false, auth = {} }: AppDeps
 
   const app = express();
 
+  app.use(requestContext);
+  morgan.token("request-id", (req) => (req as typeof req & { requestId: string }).requestId);
+  morgan.token("path", (req) => req.url?.split("?")[0] ?? "-");
   app.use(helmet());
-  app.use(cors({ origin: corsOrigins, credentials: true }));
+  app.use(cors({ origin: corsOrigins, credentials: true, exposedHeaders: ["x-request-id"] }));
+  app.use(
+    morgan(":request-id :method :path :status :response-time ms", {
+      skip: (_req, res) => !isDev && res.statusCode < 400,
+    }),
+  );
   app.use(express.json({ limit: "1mb" }));
-  if (isDev) app.use(morgan("dev"));
 
   // ทุก route อยู่ใต้ /api (frontend เรียก /api/... ผ่าน vite proxy)
   // loadSession ใส่ req.user ให้ทุก route ถ้ามี cookie ที่ยังไม่หมดอายุ
@@ -40,7 +51,9 @@ export function createApp({ db, corsOrigins, isDev = false, auth = {} }: AppDeps
   api.use("/health", healthRouter(db));
   api.use("/auth", authRouter(authOptions));
   api.use("/users", usersRouter(db));
-  // เพิ่ม resource ใหม่: สร้างไฟล์ใน routes/ แล้ว mount ตรงนี้
+  api.use("/courses", coursesRouter(db));
+  api.use("/courses", groupsRouter(db));
+  api.use("/courses", submissionsRouter(db));
 
   app.use("/api", api);
   app.use(notFound);

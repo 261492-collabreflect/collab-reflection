@@ -5,6 +5,7 @@ export { databaseUrl, loadRootEnv } from "./env.ts";
 export {
   and,
   asc,
+  count,
   desc,
   eq,
   gt,

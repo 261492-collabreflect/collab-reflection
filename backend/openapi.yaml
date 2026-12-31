@@ -243,6 +243,296 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [courses]
+      summary: แก้ไขวิชา (อาจารย์ประจำวิชา)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CourseInput" }
+      responses:
+        "200": { description: แก้ไขแล้ว }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    delete:
+      tags: [courses]
+      summary: ลบวิชา (อาจารย์ประจำวิชา)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+      responses:
+        "200": { description: ลบแล้ว }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /courses/{courseId}/enrollments:
+    get:
+      tags: [courses]
+      summary: รายชื่อผู้ลงทะเบียน (อาจารย์ประจำวิชา)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+      responses:
+        "200": { description: รายชื่อสมาชิกพร้อมบทบาทและข้อมูลบัญชี }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [courses]
+      summary: เพิ่มผู้ใช้เข้าวิชาและกำหนดบทบาท
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, role]
+              properties:
+                userId: { type: string, format: uuid }
+                role: { type: string, enum: [instructor, student] }
+      responses:
+        "201": { description: เพิ่มสมาชิกแล้ว }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /courses/{courseId}/enrollments/{userId}:
+    delete:
+      tags: [courses]
+      summary: นำผู้ใช้ออกจากวิชา (เก็บประวัติสมาชิกกลุ่ม)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: นำออกแล้ว }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /courses/{courseId}/enrollments/import/preview:
+    post:
+      tags: [courses]
+      summary: ตรวจสอบ CSV roster และ preview รายแถว (รองรับ UTF-8 BOM)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [csv]
+              properties:
+                csv:
+                  {
+                    type: string,
+                    description: CSV มีคอลัมน์ studentId,
+                    cmuAccount,
+                    firstnameTh,
+                    lastnameTh,
+                  }
+      responses:
+        "200": { description: preview และข้อผิดพลาดรายแถว }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /courses/{courseId}/enrollments/import/confirm:
+    post:
+      tags: [courses]
+      summary: นำเข้า CSV ใน transaction พร้อมรายงานแถวที่ล้มเหลว
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [csv]
+              properties:
+                csv: { type: string }
+      responses:
+        "200": { description: จำนวนที่นำเข้าสำเร็จและข้อผิดพลาดรายแถว }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /courses/{courseId}/groups:
+    get:
+      tags: [courses]
+      summary: ดูกลุ่มในวิชา (นักศึกษาดูได้เฉพาะกลุ่มของตน)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+      responses:
+        "200": { description: รายชื่อกลุ่มพร้อม maxMembers }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [courses]
+      summary: สร้างกลุ่ม (อาจารย์ประจำวิชา)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                maxMembers: { type: [integer, "null"], minimum: 1 }
+                contractText: { type: [string, "null"] }
+      responses:
+        "201": { description: สร้างกลุ่มแล้ว }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /courses/{courseId}/groups/{groupId}:
+    put:
+      tags: [courses]
+      summary: แก้ไขกลุ่ม (ไม่ลด maxMembers ต่ำกว่าจำนวนสมาชิกปัจจุบัน)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [name],
+                properties:
+                  {
+                    name: { type: string },
+                    maxMembers: { type: [integer, "null"] },
+                    contractText: { type: [string, "null"] },
+                  },
+              }
+      responses:
+        "200": { description: แก้ไขกลุ่มแล้ว }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [courses]
+      summary: ลบกลุ่ม (อาจารย์ประจำวิชา)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: ลบกลุ่มแล้ว }
+
+  /courses/{courseId}/groups/{groupId}/members:
+    get:
+      tags: [courses]
+      summary: ดูสมาชิกปัจจุบันในกลุ่ม
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: รายชื่อสมาชิกที่ยังไม่ออกจากกลุ่ม }
+    post:
+      tags: [courses]
+      summary: เพิ่มหรือย้ายสมาชิกเข้ากลุ่ม (เก็บ leftAt ของกลุ่มเดิม)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required: [userId],
+                properties: { userId: { type: string, format: uuid } },
+              }
+      responses:
+        "200": { description: ย้ายสมาชิกแล้ว }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /courses/{courseId}/groups/{groupId}/members/{userId}:
+    delete:
+      tags: [courses]
+      summary: ออกจากกลุ่มหรือให้อาจารย์นำสมาชิกออก (บันทึก leftAt)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+        - name: groupId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: ออกจากกลุ่มแล้ว }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /courses/{courseId}/rounds/{roundId}/submission:
+    get:
+      tags: [courses]
+      summary: โหลดฟอร์มร่างพร้อมคำถาม rubric และสมาชิกกลุ่ม (เฉพาะช่วงประเมิน)
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+        - name: roundId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: ข้อมูลฟอร์มและคำตอบที่บันทึกไว้ }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [courses]
+      summary: บันทึก draft ของคำตอบใน transaction
+      parameters:
+        - $ref: "#/components/parameters/CourseId"
+        - name: roundId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answers]
+              properties:
+                answers:
+                  {
+                    type: array,
+                    items:
+                      {
+                        type: object,
+                        required: [questionId],
+                        properties:
+                          {
+                            questionId: { type: string, format: uuid },
+                            evaluateeId: { type: [string, "null"], format: uuid },
+                            score: { type: [integer, "null"] },
+                            comment: { type: [string, "null"] },
+                          },
+                      },
+                  }
+      responses:
+        "200": { description: บันทึกร่างแล้ว }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
   /users:
     get:
@@ -402,12 +692,12 @@ components:
       type: object
       required: [courseCode, title, semester, academicYear]
       properties:
-        courseCode: { type: string, pattern: "^\\d{6}$", example: "261497" }
-        title: { type: string, minLength: 1 }
-        section: { type: [string, "null"], pattern: "^\\d{3}$", example: "001" }
+        courseCode: { type: string, minLength: 1, maxLength: 32, example: "261497" }
+        title: { type: string, minLength: 1, maxLength: 255 }
+        section: { type: [string, "null"], maxLength: 64, example: "001" }
         semester: { type: integer, enum: [1, 2, 3], description: 3 = ฤดูร้อน }
         academicYear:
-          { type: integer, minimum: 2500, maximum: 2700, description: พ.ศ., example: 2569 }
+          { type: integer, minimum: 2400, maximum: 3000, description: พ.ศ., example: 2569 }
 
     CourseSummary:
       description: CourseSummaryDto ใน @collab/shared
